@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Explore currencies of every country in the world. Click any country to see its official currencies, symbols, and codes.">
+  <title>World Currency Explorer | All Countries & Their Currencies</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* ── Reset & Variables ───────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #0a0a0f;
+      --surface:    #13131a;
+      --surface2:   #1c1c27;
+      --border:     rgba(255,255,255,0.07);
+      --gold:       #c9a84c;
+      --gold-light: #f0cc77;
+      --gold-dim:   rgba(201,168,76,0.15);
+      --text:       #e8e4d9;
+      --muted:      #7a7567;
+      --accent:     #3d8ef0;
+      --radius:     14px;
+      --card-shadow: 0 2px 16px rgba(0,0,0,0.45);
+      --transition: 0.22s cubic-bezier(.4,0,.2,1);
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg:         #f4f1eb;
+        --surface:    #ffffff;
+        --surface2:   #f0ece3;
+        --border:     rgba(0,0,0,0.08);
+        --text:       #1a1712;
+        --muted:      #7a6f5e;
+        --gold-dim:   rgba(201,168,76,0.12);
+        --card-shadow: 0 2px 14px rgba(0,0,0,0.10);
+      }
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 400;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Grain overlay ───────────────────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 0; opacity: 0.35;
+    }
+
+    /* ── Layout ──────────────────────────────────────────────────────── */
+    #app { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 0 20px 60px; }
+
+    /* ── Header ──────────────────────────────────────────────────────── */
+    .site-header {
+      text-align: center;
+      padding: 52px 0 36px;
+      position: relative;
+    }
+    .site-header::after {
+      content: '';
+      display: block;
+      width: 64px; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      margin: 22px auto 0;
+    }
+    .header-eyebrow {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+    .site-header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 5vw, 3.4rem);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      background: linear-gradient(135deg, var(--text) 0%, var(--gold-light) 60%, var(--text) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .site-header p {
+      color: var(--muted);
+      font-size: 15px;
+      margin-top: 10px;
+      font-weight: 300;
+    }
+
+    /* ── Search ──────────────────────────────────────────────────────── */
+    .search-wrap {
+      position: sticky; top: 12px; z-index: 100;
+      display: flex; gap: 10px;
+      max-width: 540px; margin: 0 auto 32px;
+    }
+    .search-box {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: 13px 22px 13px 46px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      outline: none;
+      transition: border-color var(--transition), box-shadow var(--transition);
+      backdrop-filter: blur(12px);
+    }
+    .search-box:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-dim); }
+    .search-box::placeholder { color: var(--muted); }
+    .search-icon {
+      position: absolute; left: 18px; top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted); pointer-events: none; font-size: 18px;
+    }
+    .search-wrap { position: relative; max-width: 540px; margin: 0 auto 32px; }
+
+    /* Sort dropdown */
+    .sort-select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: 13px 18px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      outline: none;
+      cursor: pointer;
+      transition: border-color var(--transition);
+    }
+    .sort-select:focus { border-color: var(--gold); }
+
+    /* ── Country Grid ────────────────────────────────────────────────── */
+    #country-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 14px;
+      animation: fadeIn 0.5s ease;
+    }
+    @media (max-width: 640px) {
+      #country-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    }
+    @media (min-width: 1200px) {
+      #country-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+    }
+
+    .country-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 14px 16px;
+      cursor: pointer;
+      transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition), background var(--transition);
+      display: flex; flex-direction: column; align-items: center;
+      gap: 9px;
+      text-align: center;
+      box-shadow: var(--card-shadow);
+      position: relative; overflow: hidden;
+      animation: cardIn 0.35s ease both;
+    }
+    .country-card::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, var(--gold-dim) 0%, transparent 60%);
+      opacity: 0;
+      transition: opacity var(--transition);
+    }
+    .country-card:hover { transform: translateY(-4px); border-color: var(--gold); box-shadow: 0 8px 30px rgba(0,0,0,0.3), 0 0 0 1px var(--gold); }
+    .country-card:hover::before { opacity: 1; }
+    .country-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .country-card:active { transform: translateY(-1px); }
+
+    .card-flag { font-size: 2.6rem; line-height: 1; }
+    .card-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.3;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+    .card-region {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: var(--gold-dim);
+      padding: 2px 8px;
+      border-radius: 20px;
+    }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; } to { opacity: 1; }
+    }
+
+    /* ── Detail View ─────────────────────────────────────────────────── */
+    #detail-view {
+      display: none;
+      animation: slideUp 0.35s cubic-bezier(.4,0,.2,1);
+    }
+    #detail-view.active { display: block; }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: 10px 20px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px; font-weight: 500;
+      cursor: pointer;
+      transition: border-color var(--transition), background var(--transition), transform var(--transition);
+      margin-bottom: 36px;
+    }
+    .back-btn:hover { border-color: var(--gold); background: var(--gold-dim); transform: translateX(-3px); }
+    .back-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .back-btn svg { width: 16px; height: 16px; }
+
+    .detail-hero {
+      text-align: center;
+      padding: 40px 20px 50px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 48px;
+    }
+    .detail-flag { font-size: 5rem; line-height: 1; margin-bottom: 16px; display: block; }
+    .detail-name {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--text) 0%, var(--gold-light) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 8px;
+    }
+    .detail-capital {
+      color: var(--muted);
+      font-size: 15px;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .detail-region-badge {
+      display: inline-block;
+      margin-top: 12px;
+      font-size: 11px; font-weight: 600;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--gold); background: var(--gold-dim);
+      padding: 4px 14px; border-radius: 20px;
+    }
+
+    .currencies-section { max-width: 680px; margin: 0 auto; }
+    .currencies-title {
+      font-size: 11px; font-weight: 600;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 20px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .currencies-title::after {
+      content: ''; flex: 1; height: 1px;
+      background: var(--border);
+    }
+
+    .currency-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 30px;
+      margin-bottom: 16px;
+      position: relative; overflow: hidden;
+      box-shadow: var(--card-shadow);
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+    .currency-card:hover { border-color: var(--gold); box-shadow: 0 4px 24px rgba(0,0,0,0.25); }
+    .currency-card::after {
+      content: attr(data-symbol);
+      position: absolute; right: -8px; top: 50%;
+      transform: translateY(-50%);
+      font-family: 'Playfair Display', serif;
+      font-size: 7rem; font-weight: 700;
+      color: var(--gold-dim);
+      pointer-events: none; line-height: 1;
+      letter-spacing: -0.02em;
+    }
+
+    .currency-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.55rem; font-weight: 700;
+      color: var(--text);
+      margin-bottom: 14px;
+    }
+    .currency-meta {
+      display: flex; gap: 24px; flex-wrap: wrap;
+    }
+    .meta-item { display: flex; flex-direction: column; gap: 3px; }
+    .meta-label {
+      font-size: 10px; font-weight: 600;
+      letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--muted);
+    }
+    .meta-value {
+      font-size: 20px; font-weight: 600;
+      color: var(--gold-light);
+      font-family: 'Playfair Display', serif;
+    }
+    .meta-value.code { font-family: 'DM Sans', sans-serif; font-size: 18px; font-weight: 600; color: var(--text); }
+
+    .no-currency {
+      text-align: center;
+      padding: 48px 24px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+    .no-currency span { display: block; font-size: 3rem; margin-bottom: 12px; }
+
+    /* ── Loading ─────────────────────────────────────────────────────── */
+    #loading {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 80px 20px;
+      gap: 20px;
+    }
+    .spinner {
+      width: 42px; height: 42px;
+      border: 2px solid var(--border);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    .loading-text { color: var(--muted); font-size: 14px; letter-spacing: 0.04em; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Error ───────────────────────────────────────────────────────── */
+    #error-state {
+      display: none;
+      text-align: center;
+      padding: 80px 24px;
+    }
+    #error-state .error-icon { font-size: 3rem; margin-bottom: 16px; }
+    #error-state h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.4rem;
+      margin-bottom: 8px;
+    }
+    #error-state p { color: var(--muted); margin-bottom: 24px; font-size: 14px; }
+    .retry-btn {
+      background: var(--gold);
+      color: #0a0a0f;
+      border: none;
+      border-radius: 50px;
+      padding: 12px 28px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px; font-weight: 600;
+      cursor: pointer;
+      transition: opacity var(--transition), transform var(--transition);
+    }
+    .retry-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+
+    /* ── Empty ───────────────────────────────────────────────────────── */
+    #empty-state {
+      display: none;
+      text-align: center;
+      padding: 60px 24px;
+    }
+    #empty-state .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+    #empty-state p { color: var(--muted); font-size: 15px; }
+
+    /* ── Count bar ───────────────────────────────────────────────────── */
+    .count-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px; color: var(--muted); font-size: 13px;
+    }
+    .count-num { color: var(--gold); font-weight: 600; }
+
+    /* ── Dark mode toggle ────────────────────────────────────────────── */
+    .theme-toggle {
+      position: fixed; bottom: 24px; right: 24px;
+      width: 44px; height: 44px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      box-shadow: var(--card-shadow);
+      transition: border-color var(--transition), transform var(--transition);
+      z-index: 200;
+    }
+    .theme-toggle:hover { border-color: var(--gold); transform: scale(1.1); }
+
+    /* ── Share toast ─────────────────────────────────────────────────── */
+    .toast {
+      position: fixed; bottom: 80px; right: 24px;
+      background: var(--surface);
+      border: 1px solid var(--gold);
+      border-radius: 50px;
+      padding: 10px 20px;
+      font-size: 13px; font-weight: 500;
+      color: var(--text);
+      box-shadow: var(--card-shadow);
+      opacity: 0; transform: translateY(8px);
+      transition: opacity 0.3s, transform 0.3s;
+      pointer-events: none; z-index: 300;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ── Share button ────────────────────────────────────────────────── */
+    .share-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: var(--gold-dim);
+      border: 1px solid var(--gold);
+      border-radius: 50px;
+      padding: 9px 18px;
+      color: var(--gold-light);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px; font-weight: 500;
+      cursor: pointer;
+      transition: background var(--transition), transform var(--transition);
+      margin-top: 20px;
+    }
+    .share-btn:hover { background: var(--gold); color: #0a0a0f; transform: translateY(-1px); }
+
+    /* ── Reduced motion ──────────────────────────────────────────────── */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+
+    /* ── Denominations ───────────────────────────────────────────────── */
+    .denom-section { margin-top: 20px; }
+    .denom-subtitle {
+      font-size: 10px; font-weight: 600;
+      letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 10px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .denom-subtitle::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    .denom-tabs {
+      display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .denom-tab {
+      font-size: 11px; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 5px 14px; border-radius: 20px;
+      border: 1px solid var(--border);
+      background: transparent; color: var(--muted);
+      cursor: pointer; transition: all var(--transition);
+    }
+    .denom-tab.active, .denom-tab:hover {
+      border-color: var(--gold); color: var(--gold-light);
+      background: var(--gold-dim);
+    }
+
+    .denom-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .denom-pill {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-family: 'Playfair Display', serif;
+      font-size: 14px;
+      color: var(--text);
+      transition: border-color var(--transition), transform var(--transition);
+      cursor: default;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .denom-pill:hover { border-color: var(--gold); transform: translateY(-2px); }
+    .denom-pill .pill-sym { color: var(--gold); font-size: 11px; }
+    .denom-pill.note-pill { border-color: rgba(201,168,76,0.3); }
+    .denom-pill.coin-pill { border-color: rgba(120,120,120,0.3); }
+    .no-denom-note {
+      font-size: 13px; color: var(--muted); font-style: italic;
+      padding: 8px 0;
+    }
+
+    /* ── Print ───────────────────────────────────────────────────────── */
+    @media print {
+      body { background: white; color: black; }
+      .back-btn, .theme-toggle, .share-btn, .toast { display: none !important; }
+      .currency-card { border: 1px solid #ccc; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="app">
+  <header class="site-header" role="banner">
+    <div class="header-eyebrow">195+ Countries</div>
+    <h1>World Currency Explorer</h1>
+    <p>Click any country to discover its official currencies 💰</p>
+  </header>
+
+  <!-- ── Country List View ─────────────────────────────────────────── -->
+  <section id="list-view" aria-label="Country list">
+    <div class="search-wrap">
+      <span class="search-icon" aria-hidden="true">🔍</span>
+      <input
+        type="search"
+        id="search-input"
+        class="search-box"
+        placeholder="Search countries…"
+        aria-label="Search countries"
+        autocomplete="off"
+        spellcheck="false">
+
+    </div>
+
+    <div id="loading" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="loading-text">Loading all countries…</p>
+    </div>
+
+    <div id="error-state" role="alert" aria-live="assertive">
+      <div class="error-icon">🌐</div>
+      <h2>Couldn't load countries</h2>
+      <p>Check your connection and try again.</p>
+      <button class="retry-btn" id="retry-btn">Retry</button>
+    </div>
+
+    <div id="countries-container" aria-live="polite">
+      <div class="count-bar">
+        <span>Showing <span class="count-num" id="count-display">0</span> countries</span>
+      </div>
+      <div id="empty-state" role="status">
+        <div class="empty-icon">🗺️</div>
+        <p>No countries match "<span id="empty-query"></span>" — try a different search.</p>
+      </div>
+      <div id="country-grid" role="list" aria-label="Countries"></div>
+    </div>
+  </section>
+
+  <!-- ── Detail View ───────────────────────────────────────────────── -->
+  <section id="detail-view" role="main" aria-label="Currency details" aria-hidden="true">
+    <button class="back-btn" id="back-btn" aria-label="Back to all countries">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6"/>
+      </svg>
+      Back to all countries
+    </button>
+
+    <div class="detail-hero">
+      <span class="detail-flag" id="detail-flag" aria-hidden="true"></span>
+      <h2 class="detail-name" id="detail-name"></h2>
+      <div class="detail-capital" id="detail-capital"></div>
+      <div class="detail-region-badge" id="detail-region"></div>
+      <button class="share-btn" id="share-btn" aria-label="Copy link to this country">
+        🔗 Share
+      </button>
+    </div>
+
+    <div class="currencies-section">
+      <div class="currencies-title">Currencies</div>
+      <div id="currencies-container"></div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   World Currency Explorer — main.js
+   ═══════════════════════════════════════════════════════════ */
+
+const API_URL      = 'https://restcountries.com/v3.1/all?fields=name,flag,flags,currencies,capital,region,population,cca3';
+const CACHE_KEY    = 'wce_countries_v3';
+const THEME_KEY    = 'wce_theme';
+const DEBOUNCE_MS  = 280;
+
+/* ═══════════════════════════════════════════════════════════════
+   DENOMINATION DATABASE
+   notes: paper/polymer banknotes  |  coins: metal denominations
+   Values are in the base currency unit (e.g. ₹1, ₹2, ₹5 are coins; ₹10+ can be both)
+   ═══════════════════════════════════════════════════════════════ */
+const DENOMINATIONS = {
+  // ── Asia ─────────────────────────────────────────────────────
+  INR: { // Indian Rupee
+    notes: [10,20,50,100,200,500,2000],
+    coins: [0.5,1,2,5,10,20],
+    note: '₹2000 note discontinued 2023; ₹1000 demonetised 2016'
+  },
+  PKR: { // Pakistani Rupee
+    notes: [10,20,50,75,100,500,1000,5000],
+    coins: [1,2,5,10],
+    note: '₨75 note is a commemorative issue'
+  },
+  BDT: { // Bangladeshi Taka
+    notes: [2,5,10,20,50,100,200,500,1000],
+    coins: [0.01,0.05,0.10,0.25,0.50,1,2,5],
+  },
+  LKR: { // Sri Lankan Rupee
+    notes: [10,20,50,100,200,500,1000,2000,5000],
+    coins: [0.25,0.5,1,2,5,10],
+  },
+  NPR: { // Nepalese Rupee
+    notes: [1,2,5,10,20,25,50,100,250,500,1000],
+    coins: [0.01,0.05,0.10,0.25,0.50,1,2,5],
+  },
+  BTN: { // Bhutanese Ngultrum
+    notes: [1,5,10,20,50,100,500,1000],
+    coins: [0.05,0.10,0.25,0.50,1],
+  },
+  MVR: { // Maldivian Rufiyaa
+    notes: [5,10,20,50,100,200,500,1000],
+    coins: [0.01,0.05,0.10,0.25,0.50,1,2],
+  },
+  MMK: { // Myanmar Kyat
+    notes: [1,5,10,20,50,100,200,500,1000,5000,10000],
+    coins: [1,5,10,25,50,100],
+  },
+  THB: { // Thai Baht
+    notes: [20,50,100,500,1000],
+    coins: [0.25,0.50,1,2,5,10],
+    note: '฿20 and ฿50 are now rare in circulation'
+  },
+  VND: { // Vietnamese Dong
+    notes: [200,500,1000,2000,5000,10000,20000,50000,100000,200000,500000],
+    coins: [],
+    note: 'Coins discontinued; small denomination notes also rarely used'
+  },
+  KHR: { // Cambodian Riel
+    notes: [50,100,200,500,1000,2000,5000,10000,20000,50000,100000],
+    coins: [],
+    note: 'USD is widely used alongside KHR'
+  },
+  LAK: { // Lao Kip
+    notes: [500,1000,2000,5000,10000,20000,50000,100000],
+    coins: [],
+  },
+  MYR: { // Malaysian Ringgit
+    notes: [1,5,10,20,50,100],
+    coins: [0.05,0.10,0.20,0.50,1],
+  },
+  SGD: { // Singapore Dollar
+    notes: [2,5,10,50,100,1000,10000],
+    coins: [0.05,0.10,0.20,0.50,1],
+    note: 'S$10,000 note still legal but rarely circulated'
+  },
+  BND: { // Brunei Dollar
+    notes: [1,5,10,50,100,500,1000,10000],
+    coins: [0.01,0.05,0.10,0.20,0.50,1],
+  },
+  PHP: { // Philippine Peso
+    notes: [20,50,100,200,500,1000],
+    coins: [0.01,0.05,0.10,0.25,1,5,10,20],
+  },
+  IDR: { // Indonesian Rupiah
+    notes: [1000,2000,5000,10000,20000,50000,75000,100000],
+    coins: [25,50,100,200,500,1000],
+    note: '₹75,000 is a commemorative note (2020)'
+  },
+  KPW: { // North Korean Won
+    notes: [5,10,50,100,200,500,1000,2000,5000],
+    coins: [0.01,0.05,0.10,0.50,1],
+  },
+  KRW: { // South Korean Won
+    notes: [1000,5000,10000,50000],
+    coins: [1,5,10,50,100,500],
+  },
+  JPY: { // Japanese Yen
+    notes: [1000,2000,5000,10000],
+    coins: [1,5,10,50,100,500],
+    note: '¥2000 note is rare; new designs rolled out 2024'
+  },
+  CNY: { // Chinese Yuan
+    notes: [0.1,0.5,1,5,10,20,50,100],
+    coins: [0.01,0.05,0.1,0.5,1],
+  },
+  HKD: { // Hong Kong Dollar
+    notes: [10,20,50,100,150,500,1000],
+    coins: [0.1,0.2,0.5,1,2,5,10],
+    note: 'HK$150 is a commemorative note'
+  },
+  MOP: { // Macanese Pataca
+    notes: [10,20,50,100,500,1000],
+    coins: [0.1,0.5,1,2,5,10],
+  },
+  TWD: { // New Taiwan Dollar
+    notes: [100,200,500,1000,2000],
+    coins: [0.5,1,5,10,20,50],
+  },
+  MNT: { // Mongolian Tögrög
+    notes: [10,20,50,100,500,1000,5000,10000,20000],
+    coins: [20,50,100,200,500],
+  },
+  KZT: { // Kazakhstani Tenge
+    notes: [200,500,1000,2000,5000,10000,20000],
+    coins: [1,2,5,10,20,50,100,200],
+  },
+  UZS: { // Uzbekistani Som
+    notes: [1000,5000,10000,50000,100000,200000,500000],
+    coins: [50,100,200,500],
+  },
+  KGS: { // Kyrgyzstani Som
+    notes: [1,5,10,20,50,100,200,500,1000,5000],
+    coins: [1,3,5,10,50],
+  },
+  TJS: { // Tajikistani Somoni
+    notes: [1,3,5,10,20,50,100,200,500],
+    coins: [0.05,0.10,0.20,0.50,1,2,3,5],
+  },
+  TMT: { // Turkmenistani Manat
+    notes: [1,5,10,20,50,100],
+    coins: [1,2,5,10,20,50],
+  },
+  AFN: { // Afghan Afghani
+    notes: [1,2,5,10,20,50,100,500,1000],
+    coins: [1,2,5],
+  },
+  IRR: { // Iranian Rial
+    notes: [5000,10000,20000,50000,100000,500000,1000000],
+    coins: [500,1000,2000,5000],
+    note: 'Iran plans to redenominate to Toman (1 Toman = 10 Rials)'
+  },
+  IQD: { // Iraqi Dinar
+    notes: [250,500,1000,5000,10000,25000,50000],
+    coins: [25,50,100],
+  },
+  SAR: { // Saudi Riyal
+    notes: [1,5,10,50,100,200,500],
+    coins: [0.25,0.5,1,2],
+  },
+  AED: { // UAE Dirham
+    notes: [5,10,20,50,100,200,500,1000],
+    coins: [0.25,0.5,1],
+  },
+  QAR: { // Qatari Riyal
+    notes: [1,5,10,50,100,500],
+    coins: [0.25,0.5,1],
+  },
+  KWD: { // Kuwaiti Dinar
+    notes: [0.25,0.5,1,5,10,20],
+    coins: [0.005,0.01,0.05,0.1,0.25,0.5,1],
+    note: 'One of the world\'s highest-valued currencies'
+  },
+  BHD: { // Bahraini Dinar
+    notes: [0.5,1,5,10,20],
+    coins: [0.005,0.01,0.025,0.05,0.1],
+  },
+  OMR: { // Omani Rial
+    notes: [0.1,0.2,0.5,1,5,10,20,50],
+    coins: [0.005,0.01,0.025,0.05,0.1],
+  },
+  JOD: { // Jordanian Dinar
+    notes: [1,5,10,20,50],
+    coins: [0.005,0.01,0.025,0.05,0.1,0.25,0.5,1],
+  },
+  LBP: { // Lebanese Pound
+    notes: [1000,5000,10000,20000,50000,100000,200000],
+    coins: [25,50,100,250,500],
+    note: 'Currency severely devalued; new series 2021+'
+  },
+  SYP: { // Syrian Pound
+    notes: [50,100,200,500,1000,2000,5000],
+    coins: [1,2,5,10,25],
+  },
+  YER: { // Yemeni Rial
+    notes: [50,100,200,250,500,1000],
+    coins: [1,5,10],
+  },
+  ILS: { // Israeli Shekel
+    notes: [20,50,100,200],
+    coins: [0.1,0.5,1,2,5,10],
+  },
+  TRY: { // Turkish Lira
+    notes: [5,10,20,50,100,200],
+    coins: [1,5,10,25,50,100],
+  },
+  GEL: { // Georgian Lari
+    notes: [1,2,5,10,20,50,100,200],
+    coins: [0.01,0.02,0.05,0.1,0.2,0.5,1,2],
+  },
+  AMD: { // Armenian Dram
+    notes: [500,1000,2000,5000,10000,20000,50000,100000],
+    coins: [10,20,50,100,200,500],
+  },
+  AZN: { // Azerbaijani Manat
+    notes: [1,5,10,20,50,100,200],
+    coins: [0.01,0.03,0.05,0.10,0.20,0.50,1],
+  },
+
+  // ── Europe ───────────────────────────────────────────────────
+  EUR: { // Euro (19+ countries)
+    notes: [5,10,20,50,100,200,500],
+    coins: [0.01,0.02,0.05,0.10,0.20,0.50,1,2],
+    note: '€500 note no longer issued but remains legal tender'
+  },
+  GBP: { // British Pound
+    notes: [5,10,20,50],
+    coins: [0.01,0.02,0.05,0.10,0.20,0.50,1,2],
+    note: 'Polymer notes introduced 2016–2021; £50 features Alan Turing'
+  },
+  CHF: { // Swiss Franc
+    notes: [10,20,50,100,200,1000],
+    coins: [0.05,0.10,0.20,0.50,1,2,5],
+  },
+  NOK: { // Norwegian Krone
+    notes: [50,100,200,500,1000],
+    coins: [0.5,1,5,10,20],
+  },
+  SEK: { // Swedish Krona
+    notes: [20,50,100,200,500,1000],
+    coins: [1,2,5,10],
+  },
+  DKK: { // Danish Krone
+    notes: [50,100,200,500,1000],
+    coins: [0.5,1,2,5,10,20],
+  },
+  ISK: { // Icelandic Króna
+    notes: [500,1000,2000,5000,10000],
+    coins: [1,5,10,50,100],
+  },
+  PLN: { // Polish Złoty
+    notes: [10,20,50,100,200,500],
+    coins: [0.01,0.02,0.05,0.10,0.20,0.50,1,2,5],
+  },
+  CZK: { // Czech Koruna
+    notes: [100,200,500,1000,2000,5000],
+    coins: [0.5,1,2,5,10,20,50],
+  },
+  HUF: { // Hungarian Forint
+    notes: [500,1000,2000,5000,10000,20000],
+    coins: [5,10,20,50,100,200],
+  },
+  RON: { // Romanian Leu
+    notes: [1,5,10,50,100,200,500],
+    coins: [0.01,0.05,0.10,0.50,1],
+  },
+  BGN: { // Bulgarian Lev
+    notes: [2,5,10,20,50,100],
+    coins: [0.01,0.02,0.05,0.10,0.20,0.50,1,2],
+  },
+  HRK: { // Croatian Kuna (replaced by EUR in 2023)
+    notes: [5,10,20,50,100,200,500,1000],
+    coins: [0.01,0.02,0.05,0.10,0.20,0.50,1,2,5,25],
+    note: 'Croatia adopted Euro (EUR) on 1 Jan 2023; HRK no longer valid'
+  },
+  RSD: { // Serbian Dinar
+    notes: [10,20,50,100,200,500,1000,2000,5000],
+    coins: [1,2,5,10,20],
+  },
+  BAM: { // Bosnia & Herzegovina Convertible Mark
+    notes: [1,5,10,20,50,100,200],
+    coins: [0.05,0.10,0.20,0.50,1,2,5],
+  },
+  MKD: { // Macedonian Denar
+    notes: [10,50,100,200,500,1000,2000],
+    coins: [1,2,5,10,50],
+  },
+  ALL: { // Albanian Lek
+    notes: [200,500,1000,2000,5000],
+    coins: [1,5,10,20,50,100],
+  },
+  MDL: { // Moldovan Leu
+    notes: [1,5,10,20,50,100,200,500,1000],
+    coins: [0.01,0.02,0.05,0.10,0.25,0.50,1,2,5,10],
+  },
+  UAH: { // Ukrainian Hryvnia
+    notes: [1,2,5,10,20,50,100,200,500,1000],
+    coins: [0.01,0.02,0.05,0.10,0.25,0.50,1],
+  },
+  RUB: { // Russian Ruble
+    notes: [5,10,50,100,200,500,1000,2000,5000],
+    coins: [0.01,0.05,0.10,0.50,1,2,5,10],
+  },
+  BYR: { // Belarusian Ruble
+    notes: [5,10,20,50,100,200,500],
+    coins: [0.01,0.02,0.05,0.10,0.20,0.50,1,2],
+  },
+
+  // ── Americas ─────────────────────────────────────────────────
+  USD: { // US Dollar
+    notes: [1,2,5,10,20,50,100],
+    coins: [0.01,0.05,0.10,0.25,0.50,1],
+    note: '$2 bill is rare; $500/$1000 discontinued but legal tender'
+  },
+  CAD: { // Canadian Dollar
+    notes: [5,10,20,50,100],
+    coins: [0.01,0.05,0.10,0.25,1,2],
+    note: 'C$1 coin = "Loonie"; C$2 coin = "Toonie"'
+  },
+  MXN: { // Mexican Peso
+    notes: [20,50,100,200,500,1000],
+    coins: [0.05,0.10,0.20,0.50,1,2,5,10,20],
+  },
+  GTQ: { // Guatemalan Quetzal
+    notes: [0.50,1,5,10,20,50,100,200],
+    coins: [0.01,0.05,0.10,0.25,0.50,1],
+  },
+  BZD: { // Belize Dollar
+    notes: [2,5,10,20,50,100],
+    coins: [0.01,0.05,0.10,0.25,0.50,1],
+  },
+  HNL: { // Honduran Lempira
+    notes: [1,2,5,10,20,50,100,200,500],
+    coins: [0.05,0.10,0.20,0.50],
+  },
+  NIO: { // Nicaraguan Córdoba
+    notes: [10,20,50,100,200,500],
+    coins: [0.05,0.10,0.25,0.50,1,5,10],
+  },
+  CRC: { // Costa Rican Colón
+    notes: [1000,2000,5000,10000,20000,50000],
+    coins: [5,10,25,50,100,500],
+  },
+  PAB: { // Panamanian Balboa (USD also used)
+    notes: [],
+    coins: [0.01,0.05,0.10,0.25,0.50,1],
+    note: 'Panama uses USD banknotes; Balboa exists only as coins'
+  },
+  CUP: { // Cuban Peso
+    notes: [1,3,5,10,20,50,100,200,500,1000],
+    coins: [0.01,0.02,0.05,0.10,0.20,0.40,1,3],
+  },
+  DOP: { // Dominican Peso
+    notes: [20,50,100,200,500,1000,2000],
+    coins: [0.25,0.50,1,5,10,25],
+  },
+  HTG: { // Haitian Gourde
+    notes: [10,25,50,100,250,500,1000],
+    coins: [0.05,0.10,0.20,0.50,1,5],
+  },
+  JMD: { // Jamaican Dollar
+    notes: [50,100,500,1000,5000],
+    coins: [0.01,0.10,0.25,1,5,10,20],
+  },
+  TTD: { // Trinidad & Tobago Dollar
+    notes: [1,5,10,20,50,100],
+    coins: [0.01,0.05,0.10,0.25,1,5,10],
+  },
+  BBD: { // Barbadian Dollar
+    notes: [2,5,10,20,50,100],
+    coins: [0.01,0.05,0.10,0.25,1],
+  },
+  XCD: { // East Caribbean Dollar (8 countries)
+    notes: [5,10,20,50,100],
+    coins: [0.01,0.02,0.05,0.10,0.25,1,2],
+    note: 'Used by Antigua & Barbuda, Dominica, Grenada, St Kitts & Nevis, St Lucia, St Vincent, and others'
+  },
+  BRL: { // Brazilian Real
+    notes: [2,5,10,20,50,100,200],
+    coins: [0.01,0.05,0.10,0.25,0.50,1],
+    note: 'R$1 coin also in circulation'
+  },
+  ARS: { // Argentine Peso
+    notes: [100,200,500,1000,2000,5000,10000],
+    coins: [0.01,0.05,0.10,0.25,0.50,1,2,5,10],
+    note: 'Rapid inflation has made lower denominations obsolete'
+  },
+  CLP: { // Chilean Peso
+    notes: [1000,2000,5000,10000,20000],
+    coins: [1,5,10,50,100,500],
+  },
+  COP: { // Colombian Peso
+    notes: [1000,2000,5000,10000,20000,50000,100000],
+    coins: [50,100,200,500,1000],
+  },
+  VES: { // Venezuelan Bolívar
+    notes: [1,5,10,20,50,100,200,500],
+    coins: [0.10,0.50,1],
+    note: 'Redenominated multiple times; current series since 2021'
+  },
+  PEN: { // Peruvian Sol
+    notes: [10,20,50,100,200],
+    coins: [0.05,0.10,0.20,0.50,1,2,5],
+  },
+  BOB: { // Bolivian Boliviano
+    notes: [10,20,50,100,200],
+    coins: [0.10,0.20,0.50,1,2,5],
+  },
+  PYG: { // Paraguayan Guaraní
+    notes: [2000,5000,10000,20000,50000,100000],
+    coins: [50,100,500,1000],
+  },
+  UYU: { // Uruguayan Peso
+    notes: [20,50,100,200,500,1000,2000],
+    coins: [0.50,1,2,5,10,50],
+  },
+  GYD: { // Guyanese Dollar
+    notes: [20,50,100,500,1000,5000],
+    coins: [1,5,10,100],
+  },
+  SRD: { // Surinamese Dollar
+    notes: [5,10,20,50,100],
+    coins: [0.01,0.05,0.10,0.25,1],
+  },
+
+  // ── Africa ───────────────────────────────────────────────────
+  ZAR: { // South African Rand
+    notes: [10,20,50,100,200],
+    coins: [0.10,0.20,0.50,1,2,5],
+  },
+  NGN: { // Nigerian Naira
+    notes: [5,10,20,50,100,200,500,1000],
+    coins: [0.50,1,2],
+    note: 'Polymer notes introduced; eNaira CBDC also exists'
+  },
+  GHS: { // Ghanaian Cedi
+    notes: [1,2,5,10,20,50,100,200],
+    coins: [0.01,0.05,0.10,0.20,0.50,1,2],
+  },
+  KES: { // Kenyan Shilling
+    notes: [50,100,200,500,1000],
+    coins: [0.50,1,5,10,20,40],
+  },
+  TZS: { // Tanzanian Shilling
+    notes: [500,1000,2000,5000,10000],
+    coins: [50,100,200,500],
+  },
+  UGX: { // Ugandan Shilling
+    notes: [1000,2000,5000,10000,20000,50000],
+    coins: [100,200,500],
+  },
+  ETB: { // Ethiopian Birr
+    notes: [1,5,10,50,100,200],
+    coins: [0.01,0.05,0.10,0.25,0.50,1],
+  },
+  EGP: { // Egyptian Pound
+    notes: [5,10,20,50,100,200],
+    coins: [0.25,0.50,1],
+    note: 'E£5 and E£10 also issued as coins'
+  },
+  MAD: { // Moroccan Dirham
+    notes: [20,50,100,200],
+    coins: [0.10,0.20,0.50,1,2,5,10],
+  },
+  DZD: { // Algerian Dinar
+    notes: [100,200,500,1000,2000],
+    coins: [1,2,5,10,20,50,100,200],
+  },
+  TND: { // Tunisian Dinar
+    notes: [5,10,20,30,50],
+    coins: [0.01,0.05,0.10,0.20,0.50,1,2,5],
+  },
+  LYD: { // Libyan Dinar
+    notes: [0.25,0.5,1,5,10,20,50],
+    coins: [0.05,0.1,0.2,0.5,1],
+  },
+  SDG: { // Sudanese Pound
+    notes: [1,2,5,10,20,50,100,200,500],
+    coins: [0.05,0.1,0.25,0.5,1],
+  },
+  XOF: { // West African CFA Franc (14 countries)
+    notes: [500,1000,2000,5000,10000],
+    coins: [1,5,10,25,50,100,200,500],
+    note: 'Used by Benin, Burkina Faso, Côte d\'Ivoire, Guinea-Bissau, Mali, Niger, Senegal, Togo'
+  },
+  XAF: { // Central African CFA Franc (6 countries)
+    notes: [500,1000,2000,5000,10000],
+    coins: [1,2,5,10,25,50,100,500],
+    note: 'Used by Cameroon, CAR, Chad, Republic of Congo, Equatorial Guinea, Gabon'
+  },
+  MZN: { // Mozambican Metical
+    notes: [20,50,100,200,500,1000],
+    coins: [0.01,0.05,0.10,0.20,0.50,1,2,5,10],
+  },
+  ZMW: { // Zambian Kwacha
+    notes: [2,5,10,20,50,100],
+    coins: [0.05,0.10,0.50,1],
+  },
+  MWK: { // Malawian Kwacha
+    notes: [20,50,100,200,500,1000,2000],
+    coins: [0.01,0.05,0.10,0.50,1,5,10],
+  },
+  RWF: { // Rwandan Franc
+    notes: [100,200,500,1000,2000,5000],
+    coins: [1,2,5,10,20,50,100],
+  },
+  BIF: { // Burundian Franc
+    notes: [500,1000,2000,5000,10000],
+    coins: [1,2,5,10,50],
+  },
+  SOS: { // Somali Shilling
+    notes: [5,10,20,50,100,500,1000],
+    coins: [0.05,0.10,0.50,1,5,10],
+  },
+  DJF: { // Djiboutian Franc
+    notes: [1000,2000,5000,10000],
+    coins: [1,2,5,10,20,50,100,500],
+  },
+  ERN: { // Eritrean Nakfa
+    notes: [1,5,10,20,50,100],
+    coins: [0.01,0.05,0.10,0.25,0.50,1],
+  },
+  AOA: { // Angolan Kwanza
+    notes: [50,100,200,500,1000,2000,5000],
+    coins: [0.10,0.50,1,2,5,10,20,50,100],
+  },
+  CDF: { // Congolese Franc (DRC)
+    notes: [1,5,10,20,50,100,500,1000,5000,10000,20000],
+    coins: [0.01,0.05,0.10,0.25,0.50,1],
+  },
+  XPF: { // CFP Franc (French Pacific)
+    notes: [500,1000,5000,10000],
+    coins: [1,2,5,10,20,50,100],
+  },
+  MGA: { // Malagasy Ariary
+    notes: [100,200,500,1000,2000,5000,10000,20000],
+    coins: [1,2,4,5,10,20,50],
+  },
+  MUR: { // Mauritian Rupee
+    notes: [25,50,100,200,500,1000,2000],
+    coins: [0.05,0.10,0.20,0.50,1,5,10,20],
+  },
+  SCR: { // Seychellois Rupee
+    notes: [25,50,100,500],
+    coins: [0.01,0.05,0.10,0.25,0.50,1,5,10],
+  },
+  CVE: { // Cape Verdean Escudo
+    notes: [200,500,1000,2000,2500,5000],
+    coins: [1,5,10,20,50,100],
+  },
+  STN: { // São Tomé & Príncipe Dobra
+    notes: [5,10,20,50,100,200],
+    coins: [0.10,0.50,1,2],
+  },
+  KMF: { // Comorian Franc
+    notes: [500,1000,2000,5000,10000],
+    coins: [1,2,5,10,25,50,100,250],
+  },
+  GMD: { // Gambian Dalasi
+    notes: [5,10,20,50,100,200],
+    coins: [0.01,0.05,0.10,0.25,0.50,1],
+  },
+  GNF: { // Guinean Franc
+    notes: [500,1000,5000,10000,20000],
+    coins: [1,5,10,25],
+  },
+  SLE: { // Sierra Leonean Leone
+    notes: [1,2,5,10,20,50,100,200],
+    coins: [0.01,0.05,0.10,0.50,1],
+    note: 'New leone series (SLE) introduced 2022; 1 SLE = 1000 old SLL'
+  },
+  LRD: { // Liberian Dollar
+    notes: [5,10,20,50,100,500],
+    coins: [0.01,0.05,0.10,0.25,0.50,1,5,10,25],
+  },
+  GNS: { notes:[500,1000,5000,10000,20000], coins:[1,5,10,25], },
+  MRU: { // Mauritanian Ouguiya
+    notes: [100,200,500,1000,5000],
+    coins: [0.20,1,2,5,10,20,50],
+  },
+  ZWL: { // Zimbabwean Dollar (current)
+    notes: [2,5,10,20,50,100,200,500],
+    coins: [0.01,0.05,0.10,0.25,0.50,1],
+    note: 'Zimbabwe has used multiple currencies; USD and ZiG also in circulation'
+  },
+  NAD: { // Namibian Dollar
+    notes: [10,20,50,100,200],
+    coins: [0.05,0.10,0.50,1,5,10],
+  },
+  SZL: { // Swazi Lilangeni
+    notes: [10,20,50,100,200],
+    coins: [0.05,0.10,0.20,0.50,1,2,5],
+  },
+  LSL: { // Lesotho Loti
+    notes: [10,20,50,100,200],
+    coins: [0.01,0.02,0.05,0.10,0.20,0.50,1,2,5],
+  },
+  BWP: { // Botswana Pula
+    notes: [10,20,50,100,200],
+    coins: [0.05,0.10,0.25,0.50,1,2,5],
+  },
+  TZS: { notes:[500,1000,2000,5000,10000], coins:[50,100,200,500] },
+  SSP: { // South Sudanese Pound
+    notes: [1,5,10,25,50,100],
+    coins: [0.01,0.05,0.10,0.25,0.50,1],
+  },
+
+  // ── Oceania ──────────────────────────────────────────────────
+  AUD: { // Australian Dollar
+    notes: [5,10,20,50,100],
+    coins: [0.05,0.10,0.20,0.50,1,2],
+    note: 'All polymer banknotes; A$1 and A$2 are coins'
+  },
+  NZD: { // New Zealand Dollar
+    notes: [5,10,20,50,100],
+    coins: [0.10,0.20,0.50,1,2],
+    note: 'Polymer notes; 1c and 2c coins discontinued'
+  },
+  FJD: { // Fijian Dollar
+    notes: [2,5,10,20,50,100],
+    coins: [0.05,0.10,0.20,0.50,1,2],
+  },
+  PGK: { // Papua New Guinean Kina
+    notes: [2,5,10,20,50,100],
+    coins: [0.01,0.02,0.05,0.10,0.20,0.50,1,2],
+  },
+  SBD: { // Solomon Islands Dollar
+    notes: [2,5,10,20,50,100],
+    coins: [0.01,0.02,0.05,0.10,0.20,0.50,1],
+  },
+  VUV: { // Vanuatu Vatu
+    notes: [200,500,1000,2000,5000],
+    coins: [1,2,5,10,20,50,100],
+  },
+  WST: { // Samoan Tālā
+    notes: [2,5,10,20,50,100],
+    coins: [0.01,0.02,0.05,0.10,0.20,0.50,1],
+  },
+  TOP: { // Tongan Paʻanga
+    notes: [1,2,5,10,20,50],
+    coins: [0.01,0.02,0.05,0.10,0.20,0.50,1,2],
+  },
+  KID: { notes:[1,2,5,10,20,50], coins:[0.01,0.05,0.10,0.20,0.50,1] },
+  // Note: AUD used in many Pacific territories
+
+  // ── Caribbean / other ────────────────────────────────────────
+  AWG: { notes:[5,10,25,50,100,500], coins:[0.05,0.10,0.25,0.50,1,5] },
+  ANG: { notes:[5,10,25,50,100], coins:[0.01,0.05,0.10,0.25,0.50,1,2.5,5] },
+  BSD: { notes:[0.5,1,3,5,10,20,50,100], coins:[0.01,0.05,0.10,0.15,0.25,0.50] },
+  BMD: { notes:[2,5,10,20,50,100], coins:[0.01,0.05,0.10,0.25,1] },
+  KYD: { notes:[1,5,10,25,100], coins:[0.01,0.05,0.10,0.25] },
+  CUC: { notes:[1,3,5,10,20,25,50,100], coins:[0.05,0.10,0.25,0.50,1] },
+  HKD: { notes:[10,20,50,100,500,1000], coins:[0.10,0.20,0.50,1,2,5,10] },
+  // SGD already defined above
+};
+
+/* ── Format denomination value ─────────────────────────────────── */
+function formatDenomValue(val) {
+  if (val < 1) {
+    // Show as fraction or decimal
+    if (val === 0.01) return '1/100';
+    if (val === 0.02) return '1/50';
+    if (val === 0.05) return '1/20';
+    if (val === 0.10) return '1/10';
+    if (val === 0.20) return '1/5';
+    if (val === 0.25) return '1/4';
+    if (val === 0.40) return '2/5';
+    if (val === 0.50) return '1/2';
+    return val.toString();
+  }
+  if (val >= 1000000) return (val/1000000) + 'M';
+  if (val >= 1000) return val.toLocaleString();
+  return val % 1 === 0 ? val.toString() : val.toString();
+}
+
+/* ── State ─────────────────────────────────────────────────────── */
+let allCountries   = [];
+let filteredList   = [];
+let currentSearch  = '';
+let currentSort    = 'name';
+let savedScrollY   = 0;
+
+/* ── DOM refs ──────────────────────────────────────────────────── */
+const $ = id => document.getElementById(id);
+const listView       = $('list-view');
+const detailView     = $('detail-view');
+const countryGrid    = $('country-grid');
+const loadingEl      = $('loading');
+const errorEl        = $('error-state');
+const emptyState     = $('empty-state');
+const countDisplay   = $('count-display');
+const searchInput    = $('search-input');
+const sortSelect     = $('sort-select');
+const backBtn        = $('back-btn');
+const retryBtn       = $('retry-btn');
+const shareBtn       = $('share-btn');
+const themeToggle    = $('theme-toggle');
+const toast          = $('toast');
+const detailFlag     = $('detail-flag');
+const detailName     = $('detail-name');
+const detailCapital  = $('detail-capital');
+const detailRegion   = $('detail-region');
+const currenciesContainer = $('currencies-container');
+
+/* ── Theme ─────────────────────────────────────────────────────── */
+let isDark = localStorage.getItem(THEME_KEY) !== 'light';
+function applyTheme() {
+  document.documentElement.style.setProperty('--force-theme', isDark ? 'dark' : 'light');
+  themeToggle.textContent = isDark ? '🌙' : '☀️';
+  themeToggle.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+  // Override CSS vars for forced theme
+  if (!isDark) {
+    document.documentElement.style.setProperty('--bg',         '#f4f1eb');
+    document.documentElement.style.setProperty('--surface',    '#ffffff');
+    document.documentElement.style.setProperty('--surface2',   '#f0ece3');
+    document.documentElement.style.setProperty('--border',     'rgba(0,0,0,0.08)');
+    document.documentElement.style.setProperty('--text',       '#1a1712');
+    document.documentElement.style.setProperty('--muted',      '#7a6f5e');
+    document.documentElement.style.setProperty('--gold-dim',   'rgba(201,168,76,0.12)');
+    document.documentElement.style.setProperty('--card-shadow','0 2px 14px rgba(0,0,0,0.10)');
+  } else {
+    document.documentElement.style.setProperty('--bg',         '#0a0a0f');
+    document.documentElement.style.setProperty('--surface',    '#13131a');
+    document.documentElement.style.setProperty('--surface2',   '#1c1c27');
+    document.documentElement.style.setProperty('--border',     'rgba(255,255,255,0.07)');
+    document.documentElement.style.setProperty('--text',       '#e8e4d9');
+    document.documentElement.style.setProperty('--muted',      '#7a7567');
+    document.documentElement.style.setProperty('--gold-dim',   'rgba(201,168,76,0.15)');
+    document.documentElement.style.setProperty('--card-shadow','0 2px 16px rgba(0,0,0,0.45)');
+  }
+}
+
+/* ── Toast ──────────────────────────────────────────────────────── */
+let toastTimer;
+function showToast(msg) {
+  clearTimeout(toastTimer);
+  toast.textContent = msg;
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+}
+
+/* ── Fetch & Cache ─────────────────────────────────────────────── */
+async function fetchCountries() {
+  // Try sessionStorage cache first
+  const cached = sessionStorage.getItem(CACHE_KEY);
+  if (cached) {
+    try { return JSON.parse(cached); } catch(_) {}
+  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  const res = await fetch(API_URL, { signal: controller.signal });
+  clearTimeout(timeout);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  sessionStorage.setItem(CACHE_KEY, JSON.stringify(data));
+  return data;
+}
+
+/* ── Sort helpers ──────────────────────────────────────────────── */
+function sortCountries(list, by) {
+  return [...list].sort((a, b) => {
+    if (by === 'name')       return a.name.common.localeCompare(b.name.common);
+    if (by === 'region')     return (a.region || 'Z').localeCompare(b.region || 'Z') || a.name.common.localeCompare(b.name.common);
+    if (by === 'population') return (b.population || 0) - (a.population || 0);
+    return 0;
+  });
+}
+
+/* ── Render country grid ───────────────────────────────────────── */
+function renderGrid(countries) {
+  countDisplay.textContent = countries.length;
+
+  if (countries.length === 0) {
+    countryGrid.innerHTML = '';
+    emptyState.style.display = 'block';
+    $('empty-query').textContent = currentSearch;
+    return;
+  }
+  emptyState.style.display = 'none';
+
+  // Build fragment for performance
+  const frag = document.createDocumentFragment();
+  countries.forEach((c, i) => {
+    const card = document.createElement('div');
+    card.className = 'country-card';
+    card.setAttribute('role', 'listitem');
+    card.setAttribute('tabindex', '0');
+    card.setAttribute('aria-label', `${c.name.common}, ${c.region || ''}`);
+    card.style.animationDelay = `${Math.min(i * 12, 300)}ms`;
+    card.innerHTML = `
+      <div class="card-flag" aria-hidden="true">${c.flag || '🏳'}</div>
+      <div class="card-name">${escHtml(c.name.common)}</div>
+      ${c.region ? `<div class="card-region">${escHtml(c.region)}</div>` : ''}
+    `;
+    card.addEventListener('click', () => openCountry(c));
+    card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCountry(c); } });
+    frag.appendChild(card);
+  });
+  countryGrid.innerHTML = '';
+  countryGrid.appendChild(frag);
+}
+
+/* ── Filter + sort pipeline ────────────────────────────────────── */
+function applyFilter() {
+  const q = currentSearch.toLowerCase();
+  const base = q
+    ? allCountries.filter(c => c.name.common.toLowerCase().includes(q))
+    : allCountries;
+  filteredList = sortCountries(base, currentSort);
+  renderGrid(filteredList);
+}
+
+/* ── Debounce ──────────────────────────────────────────────────── */
+function debounce(fn, ms) {
+  let t;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+}
+
+/* ── Open country detail ───────────────────────────────────────── */
+function openCountry(country) {
+  savedScrollY = window.scrollY;
+
+  // Update URL hash
+  const slug = encodeURIComponent(country.name.common);
+  history.pushState({ country: country.cca3 }, '', `#country/${slug}`);
+
+  // Populate hero
+  detailFlag.textContent    = country.flag || '🏳';
+  detailName.textContent    = country.name.common;
+  detailRegion.textContent  = country.region || '';
+
+  if (country.capital && country.capital.length > 0) {
+    detailCapital.innerHTML = `<span aria-hidden="true">📍</span> ${escHtml(country.capital[0])}`;
+  } else {
+    detailCapital.textContent = 'Capital not available';
+  }
+
+  // Currencies
+  currenciesContainer.innerHTML = '';
+  const currencies = country.currencies;
+  if (currencies && Object.keys(currencies).length > 0) {
+    Object.entries(currencies).forEach(([code, info]) => {
+      const name   = info.name   || 'Unknown currency';
+      const symbol = info.symbol || 'N/A';
+      const denom  = DENOMINATIONS[code];
+      const card   = document.createElement('div');
+      card.className  = 'currency-card';
+      card.setAttribute('data-symbol', symbol === 'N/A' ? '' : symbol);
+
+      // Build denomination HTML
+      let denomHtml = '';
+      if (denom) {
+        const hasNotes = denom.notes && denom.notes.length > 0;
+        const hasCoins = denom.coins && denom.coins.length > 0;
+
+        denomHtml = `<div class="denom-section">`;
+
+        if (hasNotes) {
+          denomHtml += `
+            <div class="denom-subtitle">Banknotes & Bills</div>
+            <div class="denom-pills">
+              ${denom.notes.map(v => `
+                <div class="denom-pill note-pill" title="${name} ${formatDenomValue(v)}">
+                  <span class="pill-sym">${symbol !== 'N/A' ? symbol : code}</span>${formatDenomValue(v)}
+                </div>
+              `).join('')}
+            </div>
+          `;
+        }
+
+        if (hasCoins) {
+          denomHtml += `
+            <div class="denom-subtitle" style="margin-top:16px">Coins</div>
+            <div class="denom-pills">
+              ${denom.coins.map(v => `
+                <div class="denom-pill coin-pill" title="${name} ${formatDenomValue(v)}">
+                  <span class="pill-sym">${symbol !== 'N/A' ? symbol : code}</span>${formatDenomValue(v)}
+                </div>
+              `).join('')}
+            </div>
+          `;
+        }
+
+        if (denom.note) {
+          denomHtml += `<p class="no-denom-note" style="margin-top:12px">ℹ️ ${escHtml(denom.note)}</p>`;
+        }
+
+        denomHtml += `</div>`;
+      } else {
+        denomHtml = `<div class="denom-section"><p class="no-denom-note">Denomination details not available in our database.</p></div>`;
+      }
+
+      card.innerHTML = `
+        <div class="currency-name">${escHtml(name)}</div>
+        <div class="currency-meta">
+          <div class="meta-item">
+            <span class="meta-label">Code</span>
+            <span class="meta-value code">${escHtml(code)}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Symbol</span>
+            <span class="meta-value">${escHtml(symbol)}</span>
+          </div>
+        </div>
+        ${denomHtml}
+      `;
+      currenciesContainer.appendChild(card);
+    });
+  } else {
+    currenciesContainer.innerHTML = `
+      <div class="no-currency">
+        <span aria-hidden="true">🔄</span>
+        <strong>No official currency data available</strong>
+        <p style="margin-top:8px;font-size:14px;">This territory may use a foreign currency or has no officially recognised currency.</p>
+      </div>
+    `;
+  }
+
+  // Switch views
+  listView.style.display  = 'none';
+  detailView.style.display = 'block';
+  detailView.setAttribute('aria-hidden', 'false');
+  detailView.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  backBtn.focus();
+}
+
+/* ── Close detail ──────────────────────────────────────────────── */
+function closeDetail() {
+  history.pushState({}, '', ' '); // clear hash without reload
+  listView.style.display  = '';
+  detailView.style.display = 'none';
+  detailView.setAttribute('aria-hidden', 'true');
+  detailView.classList.remove('active');
+  window.scrollTo({ top: savedScrollY, behavior: 'instant' });
+  searchInput.focus();
+}
+
+/* ── Hash routing ──────────────────────────────────────────────── */
+function handleHash() {
+  const hash = decodeURIComponent(location.hash);
+  const match = hash.match(/^#country\/(.+)$/);
+  if (match && allCountries.length > 0) {
+    const name = match[1];
+    const c = allCountries.find(x => x.name.common === name);
+    if (c) { openCountry(c); return; }
+  }
+  // No valid hash → show list
+  listView.style.display  = '';
+  detailView.style.display = 'none';
+  detailView.setAttribute('aria-hidden', 'true');
+  detailView.classList.remove('active');
+}
+
+/* ── Safety escape ─────────────────────────────────────────────── */
+function escHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ── Initialise ────────────────────────────────────────────────── */
+async function init() {
+  // Show loading
+  loadingEl.style.display      = 'flex';
+  errorEl.style.display        = 'none';
+  $('countries-container').style.display = 'none';
+
+  try {
+    const data = await fetchCountries();
+    allCountries = data;
+    applyFilter();
+
+    loadingEl.style.display = 'none';
+    $('countries-container').style.display = '';
+
+    // Handle hash on first load
+    if (location.hash) handleHash();
+  } catch (err) {
+    loadingEl.style.display = 'none';
+    errorEl.style.display   = 'block';
+    console.error('Failed to load countries:', err);
+  }
+}
+
+/* ── Event listeners ───────────────────────────────────────────── */
+searchInput.addEventListener('input', debounce(e => {
+  currentSearch = e.target.value.trim();
+  applyFilter();
+}, DEBOUNCE_MS));
+  
+backBtn.addEventListener('click', closeDetail);
+
+retryBtn.addEventListener('click', init);
+
+window.addEventListener('popstate', handleHash);
+
+shareBtn.addEventListener('click', () => {
+  navigator.clipboard.writeText(location.href).then(() => {
+    showToast('🔗 Link copied to clipboard!');
+  }).catch(() => {
+    showToast('Copy this URL: ' + location.href.slice(0, 40) + '…');
+  });
+});
+
+// Offline detection
+window.addEventListener('offline', () => showToast('📡 You appear to be offline'));
+window.addEventListener('online',  () => showToast('✅ Back online'));
+
+/* ── Go! ───────────────────────────────────────────────────────── */
+init();
+</script>
+</body>
+</html>
